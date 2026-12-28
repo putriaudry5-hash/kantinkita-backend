@@ -2,7 +2,10 @@
 
 $origins = array_filter(array_map(
     'trim',
-    explode(',', env('CORS_ALLOWED_ORIGINS', 'https://kantinkita.infinityfreeapp.com,http://localhost:5173,http://127.0.0.1:5173'))
+    explode(',', env(
+        'CORS_ALLOWED_ORIGINS',
+        'https://famous-klepon-7a251b.netlify.app,https://kantinkita.infinityfreeapp.com,http://localhost:5173,http://127.0.0.1:5173'
+    ))
 ));
 
 return [
@@ -20,5 +23,5 @@ return [
 
     'max_age' => 0,
 
-    'supports_credentials' => false,
+    'supports_credentials' => true,
 ];
