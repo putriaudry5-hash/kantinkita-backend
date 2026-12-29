@@ -35,22 +35,13 @@ class GoogleCustomerAuthController extends Controller
             ], 500);
         }
 
-        // 3. Pastikan file sertifikat tersedia
-        if (
-            !is_string($caBundle) ||
-            empty($caBundle) ||
-            !is_file($caBundle) ||
-            !is_readable($caBundle)
-        ) {
-            Log::error(
-                'Google Login: File sertifikat SSL tidak tersedia.'
-            );
-
-            return response()->json([
-                'message' =>
-                    'Konfigurasi sertifikat Google belum tersedia.',
-            ], 500);
-        }
+        // 3. Gunakan sertifikat SSL jika tersedia, jika tidak pakai CA bawaan sistem
+        $verifySsl = (
+            is_string($caBundle) &&
+            $caBundle !== '' &&
+            is_file($caBundle) &&
+            is_readable($caBundle)
+        ) ? $caBundle : true;
 
         // 4. Verifikasi akun Google
         try {
@@ -58,9 +49,8 @@ class GoogleCustomerAuthController extends Controller
                 'client_id' => $clientId,
             ]);
 
-            // Gunakan sertifikat SSL yang sudah diuji
             $httpClient = new GuzzleClient([
-                'verify' => $caBundle,
+                'verify' => $verifySsl,
                 'timeout' => 20,
                 'connect_timeout' => 10,
             ]);
@@ -71,7 +61,6 @@ class GoogleCustomerAuthController extends Controller
             $googleUser = $google->verifyIdToken(
                 $validated['credential']
             );
-
         } catch (\Throwable $e) {
             Log::error(
                 'Google Login: Verifikasi token mengalami error.',
@@ -161,7 +150,6 @@ class GoogleCustomerAuthController extends Controller
                     $existingUser->save();
 
                     $user = $existingUser;
-
                 } else {
                     // Buat akun pelanggan baru
                     $user = User::create([
@@ -219,7 +207,6 @@ class GoogleCustomerAuthController extends Controller
                     'role' => $user->role,
                 ],
             ], 200);
-
         } catch (\Throwable $e) {
             // Catat kesalahan tanpa mencatat token
             Log::error(
